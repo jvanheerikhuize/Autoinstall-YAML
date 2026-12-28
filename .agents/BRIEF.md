@@ -10,7 +10,8 @@ Autoinstall-YAML/
 ├── Autoinstall-server.yaml  headless server (Macmini7,1)
 ├── PLAN.md                  three-stage rebuild: ownership, decisions, work items, runbook
 ├── README.md                boot instructions and verification record
-└── .github/workflows/       CI: header and top-level key check
+├── tests/                   runs the server enable-wifi helper against stubbed commands
+└── .github/workflows/       CI: header and top-level key check, helper test
 ```
 
 ## Check

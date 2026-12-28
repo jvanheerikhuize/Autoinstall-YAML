@@ -4,10 +4,10 @@ name: Validate Autoinstall
 
 on:
   pull_request:
-    paths: ["Autoinstall*.yaml", ".github/workflows/validate-autoinstall.yml"]
+    paths: ["Autoinstall*.yaml", "tests/**", ".github/workflows/validate-autoinstall.yml"]
   push:
     branches: [main]
-    paths: ["Autoinstall*.yaml", ".github/workflows/validate-autoinstall.yml"]
+    paths: ["Autoinstall*.yaml", "tests/**", ".github/workflows/validate-autoinstall.yml"]
   workflow_dispatch:
 
 jobs:
@@ -36,3 +36,5 @@ jobs:
                           print(f"{f} late-commands[{i}]: {r.stderr}")
           raise SystemExit(bad)
           PY
+      - name: Test the enable-wifi helper
+        run: python3 tests/test_enable_wifi.py

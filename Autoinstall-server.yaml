@@ -133,20 +133,27 @@ autoinstall:
       cat >/usr/local/sbin/enable-wifi <<\EOF
       #!/usr/bin/env bash
       set -euo pipefail
-      [ "$EUID" -eq 0 ] || { echo "Run with sudo: sudo enable-wifi \"SSID\" \"PASSWORD\"" >&2; exit 1; }
-      [ $# -ge 2 ] || { echo "Usage: sudo enable-wifi \"SSID\" \"PASSWORD\"" >&2; exit 1; }
+      [ "$EUID" -eq 0 ] || { echo "Run with sudo: sudo enable-wifi \"SSID\" [\"PASSWORD\"]" >&2; exit 1; }
+      [ $# -ge 1 ] || { echo "Usage: sudo enable-wifi \"SSID\" [\"PASSWORD\"]" >&2; exit 1; }
       modprobe -r b43 bcma ssb brcmsmac 2>/dev/null || true
       modprobe wl || true
       rfkill unblock all || true
       sleep 1
-      IFACE=$(ip -o link show | awk -F": " "{print \$2}" | grep -E "^wl" | head -n1)
-      [ -n "$IFACE" ] || { echo "No wl* Wi-Fi interface found" >&2; exit 1; }
+      IFACE=$(ip -o link show | awk -F": " "{print \$2}" | grep -E "^wl" | head -n1 || true)
+      [ -n "$IFACE" ] || { echo "No wl* Wi-Fi interface found. Check that the wl driver loaded: sudo modprobe wl" >&2; exit 1; }
       iw dev "$IFACE" set power_save off 2>/dev/null || true
-      python3 - "$IFACE" "$1" "$2" <<\PY
+      if [ $# -ge 2 ]; then
+        PASSWORD=$2
+      else
+        IFS= read -rs -p "Wi-Fi password: " PASSWORD || { echo "No password given" >&2; exit 1; }
+        echo >&2
+      fi
+      WIFI_PASSWORD="$PASSWORD" python3 - "$IFACE" "$1" <<\PY
       import os, sys
-      iface, ssid, pw = sys.argv[1], sys.argv[2], sys.argv[3]
+      iface, ssid, pw = sys.argv[1], sys.argv[2], os.environ["WIFI_PASSWORD"]
       q = lambda s: "\"" + s.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
       p = "/etc/netplan/60-wifi.yaml"
+      os.umask(0o077)
       open(p, "w").write(f"network:\n  version: 2\n  renderer: networkd\n  wifis:\n    {iface}:\n      dhcp4: true\n      dhcp6: true\n      access-points:\n        {q(ssid)}:\n          password: {q(pw)}\n")
       os.chmod(p, 0o600)
       PY
